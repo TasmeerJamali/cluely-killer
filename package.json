@@ -1,0 +1,24 @@
+{
+  "name": "cluely-killer",
+  "productName": "Cluely Killer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A compact Windows interview practice companion with streamed answers and live sketches.",
+  "type": "module",
+  "main": "desktop/main.mjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.mjs",
+    "test:app": "electron . --smoke"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "4.3.2",
+    "roughjs": "4.6.6"
+  },
+  "devDependencies": {
+    "electron": "45.2.1"
+  }
+}

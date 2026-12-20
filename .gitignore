@@ -1,0 +1,16 @@
+node_modules/
+.env*
+.cache/
+.models/
+*.log
+.tmp/
+dist/
+coverage/
+*.png
+*.wav
+*.mp3
+*.onnx
+*.mp4
+.vscode/
+Thumbs.db
+.DS_Store

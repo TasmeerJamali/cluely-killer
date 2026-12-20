@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; frame-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cluely Killer</title>
+<link rel="stylesheet" href="./face.css">
+<link rel="stylesheet" href="./panel.css">
+</head>
+<body>
+<header>
+  <div id="face"></div><strong>Cluely Killer</strong>
+  <span class="quick"><svg><use href="#bolt"/></svg>Quick</span>
+  <span class="stretch"></span>
+  <button id="info" title="Privacy and shortcuts" aria-label="Privacy and shortcuts"><svg><use href="#shield"/></svg></button>
+  <button id="hide" title="Hide panel (Ctrl Shift Space)" aria-label="Hide panel"><svg><use href="#minus"/></svg></button>
+  <button id="quit" title="Quit" aria-label="Quit"><svg><use href="#x"/></svg></button>
+</header>
+<main id="scroll">
+  <section id="start">
+    <h1>What did they ask?</h1>
+    <p>Type a question or listen to a practice round.</p>
+    <div class="paper">
+      <div class="caption"><span>Example</span><button id="try">Try this question <svg><use href="#arrow"/></svg></button></div>
+      <h2>How does a cache miss work?</h2>
+      <div id="sample"></div>
+      <p>If the cache misses, read from the database, store the result in the cache, then return it. The next lookup can skip the database.</p>
+    </div>
+  </section>
+  <section id="turn" hidden>
+    <div class="caption"><span id="label">Question</span><button id="clear">Clear</button></div>
+    <h2 id="question" dir="auto"></h2>
+    <article id="answer" dir="auto"></article>
+    <div id="drawing" class="paper" hidden></div>
+    <article id="more" dir="auto" hidden></article>
+    <div id="actions" hidden><button id="drawAgain">Sketch this answer</button><button id="shorten">Make it shorter</button></div>
+  </section>
+</main>
+<footer>
+  <div id="message" role="status"></div>
+  <div id="attachment" hidden><img id="preview" alt="Screen preview"><span>Send this screen once</span><button id="remove" aria-label="Discard screenshot"><svg><use href="#x"/></svg></button></div>
+  <form id="form">
+    <textarea id="entry" rows="2" aria-label="Interview question" placeholder="Ask a question or follow up…" maxlength="6000" spellcheck="false"></textarea>
+    <div class="tools">
+      <button type="button" id="listen" title="Start or stop listening"><svg><use href="#mic"/></svg><span>Listen</span></button>
+      <button type="button" id="source" title="Choose audio and automatic replies" aria-label="Audio settings"><svg><use href="#down"/></svg></button>
+      <button type="button" id="attach" title="Attach one screenshot for review" aria-label="Attach one screenshot"><svg><use href="#screen"/></svg></button>
+      <button type="button" id="sketch" aria-pressed="false" title="Include a diagram"><svg><use href="#pen"/></svg>Sketch</button>
+      <span class="stretch"></span>
+      <button id="send" title="Answer (Enter)" aria-label="Answer"><svg><use href="#up"/></svg></button>
+    </div>
+  </form>
+</footer>
+<dialog id="audio">
+ <h2>Listen to a question</h2>
+ <p>Use only with everyone's permission. English speech is transcribed on this device.</p>
+ <label><input type="radio" name="audio" value="mic" checked> Microphone</label>
+ <label><input type="radio" name="audio" value="call"> Computer audio <small>All sounds from this PC</small></label>
+ <label><input type="checkbox" id="auto"> Answer after a pause</label>
+ <p id="consent">Review the transcript, then press Enter to send it to Claude.</p>
+ <div class="buttons"><button id="cancel">Cancel</button><button id="begin">Start listening</button></div>
+</dialog>
+<dialog id="privacy">
+ <h2>Private panel</h2>
+ <p id="protection"></p>
+ <p>Use this for practice or when assistance is allowed. Claude receives submitted questions, up to two prior exchanges and any attached screen. Answers stay silent. Clear removes local conversation context.</p>
+ <p id="keys"></p><div class="buttons"><button id="closeInfo">Got it</button></div>
+</dialog>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="bolt" viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-12h-7z"/></symbol>
+ <symbol id="shield" viewBox="0 0 24 24"><path d="m12 3 8 3v6q-1 6-8 9-7-3-8-9V6zM9 12l2 2 4-5"/></symbol>
+ <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+ <symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+ <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+ <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4"/></symbol>
+ <symbol id="screen" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="3"/><path d="M8 21h8m-4-3v3"/></symbol>
+ <symbol id="pen" viewBox="0 0 24 24"><path d="M4 15 16 3a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1zM14 5l5 5M4 15l5 5"/></symbol>
+ <symbol id="up" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></symbol>
+ <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+ <symbol id="stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></symbol>
+</svg>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

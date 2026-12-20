@@ -1,0 +1,14 @@
+/* Neo's eyes (face.js), wherever they appear: the island, the main window's head, the empty stage.
+   They are light sources, so they glow; the glow takes the colour of what Neo is doing. Nothing here
+   loops: an always-on animation repaints the glow every frame, forever, in a window that never
+   closes. The eyes move only when face.js moves them (a blink, a glance, a voice). */
+:root {
+  --face-eye: #f4f2ec;
+  --face-go: #5fd08f;
+  --face-ask: #f2b84b;
+  --face-rec: #ff6a5f;
+  --face-calm: #a9c7fa;
+}
+.face { display: block; width: 100%; height: 100%; overflow: visible; }
+.face-eyes path { fill: var(--eye, var(--face-eye)); transition: fill 0.35s ease; }
+.face-eyes { filter: drop-shadow(0 0 calc(0.6px + var(--glow-amount, 0.3) * 3.2px) var(--glow, var(--face-eye))); }
