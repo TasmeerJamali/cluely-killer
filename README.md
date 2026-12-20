@@ -25,6 +25,8 @@ Quick is always on. The app uses Haiku at low effort through the user's own Clau
 
 Drag the top bar to move the panel. Resize it from the edges. The app doesn't speak, type answers into other apps or submit anything on your behalf.
 
+For a quiet start, run `npm start -- --start-hidden`. Bring the panel back with Ctrl + Shift + Space. If the shortcut is already taken, the hidden launch exits. Starting normally still opens the panel.
+
 ## Privacy
 
 Use this only for practice or where assistance is allowed. Get permission before processing other people's speech or screens. **Windows capture protection is best effort.** Check the sharing preview in the software you use. A capture method, recording or external camera may still show the panel.

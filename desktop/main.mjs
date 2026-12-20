@@ -158,7 +158,12 @@ async function start(){
     try{await run(win,liveTest);app.quit();}catch(e){console.error(e);clear();app.exit(1);}
     return;
   }
-  win.showInactive();
+  if(process.argv.includes('--start-hidden')){
+    if(!shortcuts){
+      console.error('Ctrl + Shift + Space is unavailable. Start normally instead.');
+      app.exit(2);
+    }
+  }else win.showInactive();
 }
 if(!app.requestSingleInstanceLock()) app.quit();
 else{
