@@ -32,28 +32,47 @@ export async function listen({kind,onText,onLevel,onStatus,onError,onVoice,signa
       if(result.error) fail(result.error);
       else if(!closed) onStatus('Listening…');
     }).catch(()=>fail('Speech recognition unavailable.'));
-    const seg=createSegmenter({hangMs:850,minMs:360,maxMs:22000,onPiece(piece){
-      if(closed) return;
-      if(++count>3) return fail('Audio is arriving too fast. Restart listening.');
-      queue=queue.then(async()=>{
+    // Keep at most one speculative local decode in flight. The voice detector
+    // reuses the same object only when that exact pause becomes a boundary.
+    let draft, decoding=false, ready=false;
+    queue.then(()=>{ready=!closed;});
+    const seg=createSegmenter({hangMs:630,minMs:360,maxMs:22000,
+      onPreview(piece){
+        if(closed||!ready||decoding||count) return;
+        decoding=true;
+        draft={piece, result:window.companion.transcribe(piece.samples)
+          .catch(()=>null).finally(()=>{decoding=false;})};
+      },
+      onPiece(piece){
         if(closed) return;
-        onStatus('Transcribing…');
-        const result=await window.companion.transcribe(piece.samples);
-        count--;
-        if(closed) return;
-        if(result.error) return fail(result.error);
-        if(result.text) onText(result.text);
-        onStatus('Listening…');
-      }).catch(()=>fail('Could not transcribe this question.'));
-    }});
+        if(++count>3) return fail('Audio is arriving too fast. Restart listening.');
+        const preview=draft?.piece===piece?draft.result:null;
+        const endedAt=performance.now()-(audioTime-piece.end);
+        draft=null;
+        queue=queue.then(async()=>{
+          if(closed) return;
+          onStatus('Transcribing…');
+          const early=await preview;
+          if(closed)return;
+          const result=early&&!early.error?early:await window.companion.transcribe(piece.samples);
+          count--;
+          if(closed) return;
+          if(result.error) return fail(result.error);
+          if(result.text) onText(result.text,endedAt);
+          onStatus('Listening…');
+        }).catch(()=>fail('Could not transcribe this question.'));
+      }
+    });
     tap=new AudioWorkletNode(ctx,'neo-ears-tap');
+    let audioTime=0;
     tap.port.onmessage=({data})=>{
       let sum=0;
       for(const v of data) sum+=v*v;
       const rms=Math.sqrt(sum/data.length);
       onLevel(Math.min(1,rms*14));
-      if(rms>.006) onVoice();
-      seg.push(data,Date.now()-data.length/16);
+      if(rms>.005) onVoice();
+      audioTime+=data.length/16;
+      seg.push(data,audioTime-data.length/16);
     };
     const silent=ctx.createGain();
     silent.gain.value=0;

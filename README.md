@@ -27,6 +27,14 @@ You'll need an internet connection and your own account with Claude Code access.
 
 **Next time**, just double-click `Start.cmd` in the same extracted folder.
 
+**Updating an existing install?** Extract the new ZIP into a fresh folder and use its launcher. If you pulled the changes with Git, quit the app and run `npm ci` once to install the new speech engine.
+
+## Quick answers
+
+Short questions get a concise, silent reply by default. Ask for more detail when you need it. Claude Code starts getting ready as the panel opens. No question is sent during warm-up. Hiding the panel or clearing the conversation stops the idle process. After 90 seconds of inactivity it can take longer to start again.
+
+**First text** measures when words first appear. **Done** measures the completed response. For typing the clock starts on submission. For automatic answers it starts at the estimated end of speech, including the pause and transcription. Two seconds is the target for short, warmed-up answers. Startup, network conditions, longer responses and diagrams can take longer.
+
 ## Try your first question
 
 1. Click **Try this question** on the example card. The example is built in. Clicking the button sends “How does a cache miss work?” to Claude and requests a fresh answer and diagram.
@@ -40,7 +48,7 @@ Only use assistance where it's allowed. Get everyone's permission before process
 1. Click **Listen**. Select **Microphone** to practice out loud or **Computer audio** to transcribe audio playing on your PC. Computer audio picks up sounds from all apps.
 2. Leave **Answer after a pause** off for your first try. Click **Start listening**. The first time, wait for the English speech model to download and the **Listening…** message to appear.
 3. Ask “What makes a database index useful?” and pause. Once the words appear, click **Stop mic** or **Stop PC**, correct any mistakes, then press **Enter**.
-4. For hands-free practice, click the arrow beside **Listen**, enable **Answer after a pause**, then click **Start listening**. Recognized questions go to Claude automatically. Turn it off if pauses split your question.
+4. For hands-free practice, click the arrow beside **Listen**, enable **Answer after a pause**, then click **Start listening**. Local transcription starts during a pause. Continuing within the pause discards that draft. After about 0.63 seconds of silence, the final transcript goes to Claude automatically. Turn this option off if you need longer pauses.
 
 ## Ask about a screenshot
 
@@ -75,7 +83,7 @@ Drag the top bar to move the panel. Resize it from the edges. The app doesn't sp
 
 **Windows capture protection is best effort.** Check the sharing preview in the software you use. A capture method, recording or external camera may still show the panel.
 
-Speech runs locally with Whisper tiny.en. First use downloads model files to the ignored `.models` folder. Computer audio includes every app on the device. The video track required for Windows audio capture is stopped immediately. No audio recording is saved by the app.
+Speech runs locally with Whisper tiny.en. First use downloads about 104 MB of verified model files to the ignored `.models` folder. If the native runtime or model is unavailable, the app can use its slower Transformers.js fallback, which may download a separate model. Computer audio includes every app on the device. The video track required for Windows audio capture is stopped immediately. No audio recording is saved by the app.
 
 Submitting sends the question, up to two prior exchanges and an optional screenshot to Claude through your signed-in Claude Code installation. Avoid confidential material. Local screen previews expire after one minute. The application requests no saved Claude sessions, disables agent tools, and uses a separate temporary working directory. Your provider's policies still apply.
 

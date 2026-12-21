@@ -20,5 +20,8 @@
   },
   "devDependencies": {
     "electron": "45.2.1"
+  },
+  "optionalDependencies": {
+    "sherpa-onnx-node": "2.0.4"
   }
 }

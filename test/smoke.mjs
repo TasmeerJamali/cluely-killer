@@ -14,6 +14,7 @@ export async function run(win,liveTest){
     throw Error('UI condition failed: '+expr);
   };
   await waitFor("document.querySelectorAll('#sample svg text').length===3");
+  assert.equal(win.webContents.isCurrentlyAudible(),false);
   const capture=async name=>{
     await delay(950);
     if(process.env.CK_QA_DIR){
@@ -39,6 +40,8 @@ export async function run(win,liveTest){
     await waitFor("!document.getElementById('actions').hidden");
     const nodes=await run("document.querySelectorAll('#drawing svg text').length");
     assert.ok(nodes>=2);
+    assert.equal(win.webContents.isCurrentlyAudible(),false);
+    assert.match(await run("document.getElementById('label').textContent"),/First text [\d.]+s .*Done [\d.]+s/);
     const visible=await run("document.getElementById('drawing').getBoundingClientRect().bottom <= document.getElementById('scroll').getBoundingClientRect().bottom");
     console.log(JSON.stringify({first,elapsed:Date.now()-start,nodes,visible}));
     await capture('live');
@@ -47,6 +50,8 @@ export async function run(win,liveTest){
   await run("document.getElementById('try').click()");
   await waitFor("document.querySelectorAll('#drawing svg text').length===3");
   assert.equal(await run("document.getElementById('answer').innerText"),'Fixture answer.');
+  assert.match(await run("document.getElementById('label').textContent"),/First text [\d.]+s .*Done [\d.]+s/);
+  assert.equal(win.webContents.isCurrentlyAudible(),false);
   assert.equal(await run("document.getElementById('entry').value"),'');
   await capture('answer');
   await run("document.getElementById('clear').click();document.getElementById('listen').click()");

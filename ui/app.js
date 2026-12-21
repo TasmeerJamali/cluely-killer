@@ -8,6 +8,7 @@ const face=new Face($('face'));
 const entry=$('entry');
 let generation=0, busy=false, sketch=false, attachment=false, lastQuestion='';
 let hearing=null, autoTimer, lastVoice=0, listenId=0, audioConfigured=false, starting=false, opening;
+let answerStart=0, firstText=0;
 const msg=text=>{$('message').textContent=text;};
 const moods=()=>face.setMood(busy?'thinking':hearing||starting?'listening':'idle');
 function state(isBusy){
@@ -47,7 +48,7 @@ function cancel(){
   state(false);
   msg('Stopped.');
 }
-async function submit(question=entry.value.trim(),diagram=sketch,followUp=false){
+async function submit(question=entry.value.trim(),diagram=sketch,followUp=false,spokenAt=0){
   clearTimeout(autoTimer);
   if(!question&&attachment) question='Explain the question on this screen.';
   if(!question){msg('Enter a question first.');entry.focus();return;}
@@ -74,13 +75,15 @@ async function submit(question=entry.value.trim(),diagram=sketch,followUp=false)
   $('label').textContent='Thinking…';
   msg('');
   state(true);
-  const start=performance.now();
+  answerStart=spokenAt||performance.now();
+  firstText=0;
   try{
     const result=await api.ask({id,question,diagram,attach:useScreen});
     if(id!==generation) return;
     if(result.error) throw Error(result.error);
     render(result.answer,true);
-    $('label').textContent='Answered in '+((performance.now()-start)/1000).toFixed(1)+'s';
+    const elapsed=performance.now()-answerStart;
+    $('label').textContent='First text '+((firstText||elapsed)/1000).toFixed(1)+'s · Done '+(elapsed/1000).toFixed(1)+'s';
     $('actions').hidden=false;
     if(diagram&&$('drawing').hidden) msg('No diagram returned. Try “Sketch this answer”.');
   }catch(error){
@@ -93,7 +96,11 @@ async function submit(question=entry.value.trim(),diagram=sketch,followUp=false)
   }
 }
 api.onText((id,s)=>{
-  if(id===generation&&busy){$('label').textContent='Answering…';render(s);}
+  if(id===generation&&busy){
+    render(s);
+    if(!firstText&&$('answer').textContent.trim()) firstText=performance.now()-answerStart;
+    $('label').textContent='Answering…';
+  }
 });
 $('form').onsubmit=e=>{e.preventDefault();if(busy) cancel();else submit();};
 entry.oninput=()=>{
@@ -133,22 +140,27 @@ function stopListening(){
   $('listen').querySelector('span').textContent='Listen';
   moods();
 }
-function schedule(){
+function schedule(endedAt){
   clearTimeout(autoTimer);
   if(!$('auto').checked||!entry.value.trim()||attachment)return;
   const my=listenId;
   function check(){
     if(my!==listenId||!hearing||!entry.value.trim()||attachment)return;
-    if(busy||performance.now()-lastVoice<1100){autoTimer=setTimeout(check,250);return;}
-    submit();
+    // Don't submit an earlier, slow transcript over resumed speech. Allow
+    // enough slack for a single audio block at the boundary.
+    if(lastVoice>endedAt+120)return;
+    if(busy){autoTimer=setTimeout(check,100);return;}
+    submit(entry.value.trim(),sketch,false,endedAt);
   }
-  autoTimer=setTimeout(check,380);
+  autoTimer=setTimeout(check,0);
 }
 async function begin(){
   stopListening();
   opening=new AbortController();
   const my=listenId;
   const kind=document.querySelector('input[name=audio]:checked').value;
+  api.warm();
+  lastVoice=0;
   starting=true;
   moods();
   $('listen').classList.add('active');
@@ -157,14 +169,19 @@ async function begin(){
   try{
     const release=await listen({kind,signal:opening.signal,
       onLevel:v=>{if(my===listenId)face.setLevel(v);},
-      onVoice:()=>{if(my===listenId)lastVoice=performance.now();},
+      onVoice:()=>{
+        if(my!==listenId)return;
+        const now=performance.now();
+        if(now-lastVoice>2000)api.warm();
+        lastVoice=now;
+      },
       onStatus:text=>{if(my===listenId&&!busy)msg(text);},
       onError:text=>{if(my===listenId){stopListening();msg(text);}},
-      onText:text=>{
+      onText:(text,endedAt)=>{
         if(my!==listenId)return;
         entry.value=(entry.value.trim()+' '+text).trim().slice(0,6000);
         entry.scrollTop=entry.scrollHeight;
-        schedule();
+        schedule(endedAt);
       }
     });
     if(my!==listenId){release();return;}

@@ -8,8 +8,8 @@ import os from 'node:os';
 export const QUICK = Object.freeze({model:'haiku', effort:'low'});
 const instructions = [
   'You help someone practice interview questions. Give the first useful sentence immediately.',
-  'Use the language of the question. For technical questions give one concrete example and one tradeoff. Keep the whole answer under 60 words. No repetition or headings.',
-  'For a diagram, write one sentence under 25 words followed immediately by the FLOW line. No other prose.',
+  'Use the language of the question. Default to one direct sentence, at most 18 words, no preamble. Expand if asked or if code requires it.',
+  'For a diagram, write one sentence under 18 words followed immediately by the FLOW line. No other prose.',
   'For behavioral questions give a short speakable structure with placeholders for real facts. Never invent the candidate’s experience.',
   'For coding questions give a compact working solution with line breaks, time and space complexity. Plain text, no markdown fences.',
   'Only for an explicit request to draw or sketch, finish with a NEW LINE starting exactly "FLOW: " followed by 2 to 6 short labels separated by " -> ".',
@@ -80,6 +80,8 @@ export function prepare({cwd,executable=findClaude(),launch=spawn}={}) {
       if(done) return;
       let item;
       try { item=JSON.parse(line); } catch { return; }
+      if(item.type==='control_response' && item.response?.request_id==='boot'
+          && item.response.subtype==='error') return finish('Claude Code initialization failed. Update Claude Code and retry.');
       if(item.type==='system' && item.subtype==='init'){
         if(!Array.isArray(item.tools) || item.tools.length) return finish('Unexpected agent tools. Update Claude Code before retrying.');
         init=true;
@@ -97,6 +99,11 @@ export function prepare({cwd,executable=findClaude(),launch=spawn}={}) {
         onText?.(draft);
       }
     });
+    // Initialize the streaming CLI before receiving any question. No model
+    // prompt, user input or history goes over stdin until ask() below.
+    proc.stdin.write(JSON.stringify({
+      type:'control_request',request_id:'boot',request:{subtype:'initialize'}
+    })+'\n');
     return {
       get done(){return done;},
       stop(){finish('Stopped.');},
