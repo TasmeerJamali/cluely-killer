@@ -56,6 +56,40 @@ export async function run(win,liveTest){
   await capture('answer');
   await run("document.getElementById('clear').click();document.getElementById('listen').click()");
   assert.ok(await run("document.getElementById('audio').open"));
+  if(process.argv.includes('--check-computer-audio')){
+    // Exercise the Windows permission path, then stop before listening to
+    // any audio. Never ask Claude or feed captured samples into recognition.
+    assert.ok(!liveTest);
+    await run("document.querySelector('input[value=call]').click()");
+    const point=await run(`(()=>{
+      const devices=navigator.mediaDevices;
+      const capture=devices.getDisplayMedia.bind(devices);
+      window.captureCheck={mic:0};
+      devices.getUserMedia=async()=>{captureCheck.mic++;throw Error('Unexpected mic request')};
+      devices.getDisplayMedia=async options=>{
+        try{
+          const stream=await capture(options);
+          captureCheck.audio=stream.getAudioTracks().length;
+          stream.getTracks().forEach(track=>track.stop());
+          captureCheck.stopped=stream.getTracks().every(track=>track.readyState==='ended');
+        }catch(e){captureCheck.error=e.name;}
+        finally{captureCheck.finished=true;}
+        throw Error('Permission check finished');
+      };
+      const r=document.getElementById('begin').getBoundingClientRect();
+      return {x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)};
+    })()`);
+    for(const type of ['mouseDown','mouseUp']){
+      win.webContents.sendInputEvent({type,...point,button:'left',clickCount:1});
+    }
+    await waitFor("window.captureCheck.finished");
+    const check=await run('window.captureCheck');
+    assert.equal(check.mic,0);
+    assert.ok(check.audio>0,'Computer audio failed: '+(check.error||'missing track'));
+    assert.equal(check.stopped,true);
+    console.log('PASS: Windows playback permission, zero microphone requests.');
+    return;
+  }
   await run("document.getElementById('cancel').click();document.getElementById('sketch').click()");
   assert.equal(await run("document.getElementById('sketch').getAttribute('aria-pressed')"),'true');
   await run("document.getElementById('entry').value='Example';document.getElementById('send').click()");

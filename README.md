@@ -50,6 +50,15 @@ Only use assistance where it's allowed. Get everyone's permission before process
 3. Ask “What makes a database index useful?” and pause. Once the words appear, click **Stop mic** or **Stop PC**, correct any mistakes, then press **Enter**.
 4. For hands-free practice, click the arrow beside **Listen**, enable **Answer after a pause**, then click **Start listening**. Local transcription starts during a pause. Continuing within the pause discards that draft. After about 0.63 seconds of silence, the final transcript goes to Claude automatically. Turn this option off if you need longer pauses.
 
+### Using computer audio with a practice call
+
+Join the call on the same Windows PC and open the app separately. You never need to paste a meeting link. Confirm that everyone agrees to AI assistance and to sending the recognized text to Claude before starting.
+
+1. Choose your usual speaker or headphones in the call app. Bluetooth is optional. For a first check, use the same output as your Windows default and pause unrelated videos or music.
+2. In Cluely Killer choose **Listen → Computer audio → Answer after a pause → Start listening**. Wait for **Listening…**. When a practice partner asks a question, the reply appears as text automatically. Keep the panel open. Hiding it stops listening.
+3. Your call app still controls your microphone. Computer audio listens to PC playback, including sounds from other apps. It does not open your mic or distinguish individual speakers. If your own voice is played back through the PC, the app can hear it too. Headphones can help with echo.
+4. Click **Stop PC** to stop listening. If the panel says computer sound is unavailable, check that you have the updated build. Test once with a partner before relying on it.
+
 ## Ask about a screenshot
 
 Move the panel onto the display you want to capture. Close anything private. Click the **monitor icon** beside Listen to preview that entire display. This stops listening. Type a question such as “Explain the time complexity of this code” and press **Enter** within 60 seconds. Click the **× beside the preview** to discard it.
@@ -95,6 +104,7 @@ Quick uses Haiku at low effort. From the project folder, run `npm ci` and then `
 
 - `npm test` runs offline tests for the Quick profile, streaming, stopping, voice pauses, diagram parsing and layout.
 - `npm run test:app` starts a hidden desktop test with a simulated reply. It checks the panel, capture flag, controls and drawing without opening a mic or capturing a screen.
+- `npm run test:app -- --check-computer-audio` checks the actual Windows playback permission and immediately closes the tracks. It sends no question and opens no microphone.
 - `npm run test:app -- --live-question` sends one sample question using your Claude account. It checks the real diagram and reports elapsed times.
 
 See [NOTICE.md](NOTICE.md) for credits.

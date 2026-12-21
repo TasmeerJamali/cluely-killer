@@ -2,20 +2,21 @@ import {createSegmenter} from './vad.js';
 
 // Local Whisper only. No recording is opened until Start listening is pressed.
 export async function listen({kind,onText,onLevel,onStatus,onError,onVoice,signal}){
-  const ctx=new AudioContext({sampleRate:16000});
-  let stream,tap,closed=false,queue=Promise.resolve(),count=0;
+  let ctx,stream,tap,closed=false,queue=Promise.resolve(),count=0;
   function stop(){
     if(closed) return;
     closed=true;
     if(tap) tap.port.onmessage=null;
     stream?.getTracks().forEach(t=>t.stop());
-    ctx.close().catch(()=>{});
+    ctx?.close().catch(()=>{});
     onLevel(0);
   }
   const fail=error=>{if(!closed){stop();onError(error);}};
   signal.addEventListener('abort',stop,{once:true});
   try {
     if(kind==='call'){
+      // Ask during the click, before audio hardware initialization can
+      // consume the short-lived user activation on slower machines.
       const shared=await navigator.mediaDevices.getDisplayMedia({video:true,audio:true});
       shared.getVideoTracks().forEach(t=>t.stop());
       stream=new MediaStream(shared.getAudioTracks());
@@ -24,6 +25,7 @@ export async function listen({kind,onText,onLevel,onStatus,onError,onVoice,signa
     }
     if(closed){stream.getTracks().forEach(t=>t.stop());return stop;}
     if(!stream.getAudioTracks().length) throw Error('No audio');
+    ctx=new AudioContext({sampleRate:16000});
     stream.getAudioTracks()[0].onended=()=>fail('Audio source disconnected.');
     await ctx.audioWorklet.addModule('./ears-worklet.js');
     if(closed) return stop;
@@ -79,8 +81,11 @@ export async function listen({kind,onText,onLevel,onStatus,onError,onVoice,signa
     ctx.createMediaStreamSource(stream).connect(tap).connect(silent).connect(ctx.destination);
     await ctx.resume();
     return stop;
-  }catch{
+  }catch(error){
     stop();
+    if(kind==='call'&&['NotAllowedError','InvalidStateError','AbortError'].includes(error?.name)){
+      throw Error('Computer audio could not start. Click Listen again and check Windows capture permissions.');
+    }
     throw Error(kind==='call'?'Computer sound unavailable. Try the microphone.':'Check your microphone permission and retry.');
   }
 }

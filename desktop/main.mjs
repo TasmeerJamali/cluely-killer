@@ -142,14 +142,21 @@ async function start(){
   win.webContents.on('will-navigate',e=>e.preventDefault());
   const session=win.webContents.session;
   session.setPermissionRequestHandler((web,name,reply,details)=>{
-    reply(web===win.webContents&&web.getURL()===ui.href&&name==='media'&&details.mediaTypes?.every(kind=>kind==='audio'));
+    if(win.isDestroyed()||web!==win.webContents||web.getURL()!==ui.href||
+       !details.isMainFrame||details.requestingUrl!==ui.href) return reply(false);
+    const kinds=details.mediaTypes||[];
+    // Electron checks display-capture before dispatching a playback request
+    // to the user-gesture gate below. Camera access remains disabled.
+    const microphone=name==='media'&&kinds.length===1&&kinds[0]==='audio';
+    const playback=name==='display-capture'&&kinds.includes('audio')&&kinds.includes('video');
+    reply(microphone||playback);
   });
-  session.setDisplayMediaRequestHandler(async (req,reply)=>{
-    if(req.frame!==win.webContents.mainFrame||!req.audioRequested||!req.userGesture) return reply({});
-    try{
-      const [source]=await desktopCapturer.getSources({types:['screen'],thumbnailSize:{width:0,height:0}});
-      reply(source?{video:source,audio:'loopback'}:{});
-    }catch{reply({});}
+  session.setDisplayMediaRequestHandler((req,reply)=>{
+    if(win.isDestroyed()||req.frame!==win.webContents.mainFrame||req.frame?.url!==ui.href||
+       !req.audioRequested||!req.videoRequested||!req.userGesture) return reply(null);
+    // getDisplayMedia requires video. Supply only our own panel for the
+    // temporary track. listen.js immediately stops it and uses audio alone.
+    reply({video:req.frame,audio:'loopback'});
   });
   win.on('show',warmUp);
   win.on('focus',warmUp);
