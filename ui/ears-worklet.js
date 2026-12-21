@@ -2,7 +2,7 @@
 class EarsTap extends AudioWorkletProcessor {
   constructor() {
     super();
-    this.block = new Float32Array(960);
+    this.block = new Float32Array(480);
     this.n = 0;
   }
   process(inputs) {
@@ -13,7 +13,7 @@ class EarsTap extends AudioWorkletProcessor {
         this.block[this.n++] = (a[i] + b[i]) / 2;
         if (this.n === this.block.length) {
           this.port.postMessage(this.block, [this.block.buffer]);
-          this.block = new Float32Array(960);
+          this.block = new Float32Array(480);
           this.n = 0;
         }
       }

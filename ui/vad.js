@@ -5,7 +5,7 @@
 // on. Plain code with no browser APIs, so the ears page and the tests share it.
 //   createSegmenter({ onPiece }) -> { push(samples, atMs), flush() }
 //   onPiece({ samples: Float32Array, start: ms, end: ms })
-export function createSegmenter({ rate = 16000, frameMs = 30, startDb = -45, stopDb = -52, hangMs = 700, minMs = 600, maxMs = 15000, prerollFrames = 2, onPiece = () => {} } = {}) {
+export function createSegmenter({ rate = 16000, frameMs = 30, startDb = -45, stopDb = -52, hangMs = 700, minMs = 600, maxMs = 15000, prerollFrames = 2, onPreview, onPiece = () => {} } = {}) {
   const frameLen = Math.round(rate * frameMs / 1000);
   let carry = new Float32Array(0); // samples not yet a whole frame
   let carryAt = null;              // the time of carry[0], or of the next sample when carry is empty
@@ -19,13 +19,15 @@ export function createSegmenter({ rate = 16000, frameMs = 30, startDb = -45, sto
     return rms > 0 ? 20 * Math.log10(rms) : -Infinity;
   };
 
-  function close(endMs, carryOn) {
+  function snapshot(endMs) {
     const keep = Math.round((endMs - cur.start) / frameMs);
-    if (endMs - cur.start >= minMs) {
-      const frames = cur.frames.slice(0, keep), samples = new Float32Array(frames.length * frameLen);
-      frames.forEach((f, i) => samples.set(f, i * frameLen));
-      onPiece({ samples, start: cur.start, end: cur.start + frames.length * frameMs });
-    }
+    const frames = cur.frames.slice(0, keep), samples = new Float32Array(frames.length * frameLen);
+    frames.forEach((f, i) => samples.set(f, i * frameLen));
+    return { samples, start: cur.start, end: cur.start + frames.length * frameMs };
+  }
+
+  function close(endMs, carryOn) {
+    if (endMs - cur.start >= minMs) onPiece(cur.preview || snapshot(endMs));
     cur = carryOn ? { frames: [], start: endMs, lastVoiced: endMs } : null;
   }
 
@@ -42,9 +44,19 @@ export function createSegmenter({ rate = 16000, frameMs = 30, startDb = -45, sto
       return;
     }
     cur.frames.push(f);
-    if (db >= stopDb) cur.lastVoiced = end;
+    if (db >= stopDb) {
+      cur.lastVoiced = end;
+      cur.preview = null;
+    }
+    // Overlap local recognition with silence. Only close() publishes a
+    // question. A new voiced frame invalidates that exact audio snapshot.
+    if (onPreview && !cur.preview && end - cur.lastVoiced >= 120
+        && cur.lastVoiced - cur.start >= minMs) {
+      cur.preview = snapshot(cur.lastVoiced);
+      onPreview(cur.preview);
+    }
     if (end - cur.lastVoiced >= hangMs) close(cur.lastVoiced, false);
-    else if (end - cur.start >= maxMs) close(end, true);
+    else if (end - cur.start >= maxMs && db >= stopDb) close(end, true);
   }
 
   return {

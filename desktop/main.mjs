@@ -68,6 +68,10 @@ function toggle(){
 function valid(event){
   if(!win||win.isDestroyed()||event.sender!==win.webContents||event.senderFrame!==win.webContents.mainFrame||event.senderFrame.url!==ui.href) throw Error('Invalid sender');
 }
+function warmUp(){
+  if((smoke&&!liveTest)||active||(warm&&!warm.done)) return;
+  try{warm=prepare({cwd:work});}catch{}
+}
 function register(){
   const action=(name,fn)=>ipcMain.on(name,(event,...args)=>{valid(event);fn(...args);});
   const handle=(name,fn)=>ipcMain.handle(name,(event,...args)=>{valid(event);return fn(...args);});
@@ -76,10 +80,7 @@ function register(){
   action('discard',discard);
   action('toggle',toggle);
   action('dismiss',()=>app.quit());
-  action('warm',()=>{
-    if(smoke||active||warm&&!warm.done) return;
-    try{warm=prepare({cwd:work});}catch{}
-  });
+  action('warm',warmUp);
   handle('capabilities',()=>({model:!!findClaude(),shortcuts,windows:process.platform==='win32',protected:win.isContentProtected()}));
   handle('speech',speech);
   handle('capture',async()=>{
@@ -118,6 +119,8 @@ function register(){
       if(active!==turn) return {error:'Stopped.'};
       history.push({q:question,a:answer});
       if(history.length>2) history.shift();
+      active=null;
+      if(!win.isDestroyed()&&(win.isVisible()||liveTest))warmUp();
       return {answer};
     }catch(error){return {error:error.message};}
     finally{if(active===turn)active=null;}
@@ -139,18 +142,28 @@ async function start(){
   win.webContents.on('will-navigate',e=>e.preventDefault());
   const session=win.webContents.session;
   session.setPermissionRequestHandler((web,name,reply,details)=>{
-    reply(web===win.webContents&&web.getURL()===ui.href&&name==='media'&&details.mediaTypes?.every(kind=>kind==='audio'));
+    if(win.isDestroyed()||web!==win.webContents||web.getURL()!==ui.href||
+       !details.isMainFrame||details.requestingUrl!==ui.href) return reply(false);
+    const kinds=details.mediaTypes||[];
+    // Electron checks display-capture before dispatching a playback request
+    // to the user-gesture gate below. Camera access remains disabled.
+    const microphone=name==='media'&&kinds.length===1&&kinds[0]==='audio';
+    const playback=name==='display-capture'&&kinds.includes('audio')&&kinds.includes('video');
+    reply(microphone||playback);
   });
-  session.setDisplayMediaRequestHandler(async (req,reply)=>{
-    if(req.frame!==win.webContents.mainFrame||!req.audioRequested||!req.userGesture) return reply({});
-    try{
-      const [source]=await desktopCapturer.getSources({types:['screen'],thumbnailSize:{width:0,height:0}});
-      reply(source?{video:source,audio:'loopback'}:{});
-    }catch{reply({});}
+  session.setDisplayMediaRequestHandler((req,reply)=>{
+    if(win.isDestroyed()||req.frame!==win.webContents.mainFrame||req.frame?.url!==ui.href||
+       !req.audioRequested||!req.videoRequested||!req.userGesture) return reply(null);
+    // getDisplayMedia requires video. Supply only our own panel for the
+    // temporary track. listen.js immediately stops it and uses audio alone.
+    reply({video:req.frame,audio:'loopback'});
   });
-  win.on('hide',()=>{discard();win.webContents.send('hidden');});
+  win.on('show',warmUp);
+  win.on('focus',warmUp);
+  win.on('hide',()=>{warm?.stop();warm=null;discard();win.webContents.send('hidden');});
   win.on('closed',()=>app.quit());
   register();
+  if(!process.argv.includes('--start-hidden'))warmUp();
   if(!smoke) shortcuts=globalShortcut.register('CommandOrControl+Shift+Space',toggle);
   await win.loadURL(ui.href);
   if(smoke) {
